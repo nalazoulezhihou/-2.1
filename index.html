@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>你的人格魅力是哪种？</title>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;700;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;700;900&family=Space+Mono:wght@400;700&family=ZCOOL+KuaiLe&display=swap" rel="stylesheet">
 <style>
 :root{--ink:#111;--paper:#F5F0E8;--white:#FFFDF8;--muted:#999}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -34,14 +34,18 @@ body{font-family:'Noto Sans SC',sans-serif;background:var(--paper);color:var(--i
 .intro-title{
   font-size:clamp(42px,10vw,82px);
   font-weight:900;
+  font-family:'Noto Sans SC',sans-serif;
   line-height:.95;
   letter-spacing:-.04em;
   margin-bottom:24px;
 }
 .intro-title .stroke{
-  -webkit-text-stroke:3px var(--ink);
+  font-family:'ZCOOL KuaiLe',cursive;
+  font-weight:400;
+  -webkit-text-stroke:2px var(--ink);
   color:transparent;
   display:block;
+  letter-spacing:.05em;
 }
 .intro-title .solid{display:block}
 .intro-sub{
@@ -182,7 +186,15 @@ body{font-family:'Noto Sans SC',sans-serif;background:var(--paper);color:var(--i
 .slider-track-bg{
   height:8px;
   border-radius:0;
-  background:linear-gradient(to right,#0055AA,#ddd 40%,#ddd 60%,#CC2200);
+  background:linear-gradient(to right,
+    #0055AA 0%,
+    #4488CC 18%,
+    #99AABB 35%,
+    #CCCCCC 50%,
+    #BB9988 65%,
+    #CC5533 82%,
+    #CC2200 100%
+  );
   position:relative;
   margin-bottom:0;
   border:2px solid var(--ink);
@@ -222,15 +234,7 @@ input[type=range]::-moz-range-thumb{
   cursor:grab;
   box-shadow:4px 4px 0 var(--ink);
 }
-/* live color fill on left side of thumb */
-.slider-fill{
-  position:absolute;
-  top:0;left:0;
-  height:100%;
-  pointer-events:none;
-  transition:width .05s;
-  opacity:.5;
-}
+
 
 .smood{
   text-align:center;
@@ -616,9 +620,7 @@ canvas{display:block;margin:0 auto;max-width:340px;width:100%}
     </div>
 
     <div class="slider-wrap">
-      <div class="slider-track-bg">
-        <div class="slider-fill" id="sliderFill"></div>
-      </div>
+      <div class="slider-track-bg"></div>
       <input type="range" id="slider" min="0" max="100" value="50" step="1"
         oninput="onSlide(this.value)">
     </div>
@@ -810,8 +812,6 @@ function renderQ(i){
   document.getElementById('sLeft').textContent=q.l;
   document.getElementById('sRight').textContent=q.r;
   document.getElementById('slider').value=50;
-  document.getElementById('sliderFill').style.width='50%';
-  document.getElementById('sliderFill').style.background='#888';
   document.getElementById('sMood').textContent=q.moods[3];
   const pct=Math.round(i/QS.length*100);
   document.getElementById('pFill').style.width=pct+'%';
@@ -822,18 +822,6 @@ function renderQ(i){
 
 function onSlide(v){
   v=parseInt(v);
-  const fill=document.getElementById('sliderFill');
-  fill.style.width=v+'%';
-  if(v<43){
-    fill.style.background='#0055AA';
-    fill.style.opacity=0.15+(v/43)*0.65;
-  } else if(v>57){
-    fill.style.background='#CC2200';
-    fill.style.opacity=0.15+((v-57)/43)*0.65;
-  } else {
-    fill.style.background='#888';
-    fill.style.opacity=0.18;
-  }
   // 7-zone labels from current question
   const q=QS[cur];
   const zones=[
@@ -919,16 +907,26 @@ function showResult(){
 }
 
 function renderDims(){
+  const k=lastType||calcType();
+  const t=T[k];
   const dl=document.getElementById('rDims'); dl.innerHTML='';
-  DIMS_META.forEach(d=>{
+  // 8 accent colors — one per dimension, vivid and distinct
+  const dimColors=[
+    '#0055AA','#FF6B00','#8800CC','#00994D',
+    '#CC2200','#0099AA','#BB7700','#FF0080'
+  ];
+  DIMS_META.forEach((d,i)=>{
     const p=Math.round(sc[d.k]);
+    const col=dimColors[i];
     dl.insertAdjacentHTML('beforeend',`
       <div class="ditem">
         <div class="ditem-row">
           <span class="ditem-name">${d.name}</span>
-          <span class="ditem-pct">${p}</span>
+          <span class="ditem-pct" style="color:${col}">${p}</span>
         </div>
-        <div class="dtrack"><div class="dfill" id="df${d.k}"></div></div>
+        <div class="dtrack">
+          <div class="dfill" id="df${d.k}" style="background:${col}"></div>
+        </div>
       </div>`);
   });
   setTimeout(()=>DIMS_META.forEach(d=>{
@@ -980,6 +978,8 @@ function drawRadar(t){
     ctx.strokeStyle='#ddd'; ctx.lineWidth=1; ctx.stroke();
   }
 
+  const dimColors=['#0055AA','#FF6B00','#8800CC','#00994D','#CC2200','#0099AA','#BB7700','#FF0080'];
+
   // Data polygon — hand-drawn: draw twice with slight offset
   for(let pass=0;pass<2;pass++){
     ctx.beginPath();
@@ -998,14 +998,14 @@ function drawRadar(t){
     }
   }
 
-  // Dots — rough circles
+  // Dots — each in its dimension color
   for(let i=0;i<N;i++){
     const p=pt(i,R*vals[i]);
     const w=wobble(p.x,p.y,1.5);
     ctx.beginPath();
-    ctx.arc(w.x,w.y,6,0,Math.PI*2);
-    ctx.fillStyle='#111'; ctx.fill();
-    ctx.strokeStyle=t.cB; ctx.lineWidth=2.5; ctx.stroke();
+    ctx.arc(w.x,w.y,7,0,Math.PI*2);
+    ctx.fillStyle=dimColors[i]; ctx.fill();
+    ctx.strokeStyle='#111'; ctx.lineWidth=2; ctx.stroke();
   }
 
   // Labels
